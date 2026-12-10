@@ -103,7 +103,7 @@ liste inverse (liste *l)
   }
   l->tete=precedent;
   return *l;
-  /*Si l'utilisateur saisit 5001 il y aura un coix entre 1500 et 1005 ou bien 30001=>13000 ou 10003
+  /*Si l'utilisateur saisit 5001 il y aura un choix entre 1500 et 1005 ou bien 30001=>13000 ou 10003
   Raha hatra ka 10 100 600 n& 200 kosa dia mivoaka ho ohtr'izay ihnay*/
 }
 
@@ -118,48 +118,64 @@ void afficher(liste *l)
   printf("\n");
 }
 
+static const char *chiffre_unite(int d, int est_seul_ou_fin)
+{
+  if (d == 1 && est_seul_ou_fin) return "iraika";
+  return unite[d];
+}
+
 void parsing(liste *l)
 {
-  char lettre[500]="";
-  elt *c=l->tete;
-  int t=l->taille;
-  int p=0;
-  while (c!=NULL)
+  char lettre[500] = "";
+  elt *c = l->tete; // Supposons ici la liste inversée : index 0 = unités, 1 = dizaines...
+  int p = 0;
+
+  while (c != NULL)
   {
-    if (p==0) continue;
-    if (p==1) //dizaine
+    int d = c->chiffre;
+
+    if (d != 0)
     {
-      int f=c->precedent->chiffre;//unité
-      int e=c->chiffre;//dizaine
-      if (e==0) continue;
-      char *v;
-      if(e!=0 && f==0)
+      char tampon[128] = "";
+
+      if (p==0)
       {
-        v=dizaine[e];
+        snprintf(tampon, sizeof(tampon), "%s", chiffre_unite(d, 1));
       }
-      else
+      else if (p==1)
       {
-        sprintf(lettre,"%s ambin'ny folo", unite[f]);
+        int u_val=c->precedent ? c->precedent->chiffre : 0;
+        if (u_val == 0)
+        {
+          snprintf(tampon, sizeof(tampon), "%s", dizaine[d]);
+        }
+        else
+        {
+          snprintf(tampon, sizeof(tampon), "%s ambin'ny %s", chiffre_unite(u_val, 1), dizaine[d]);
+          lettre[0] = '\0';
+        }
+      }
+      else if (p==2)
+      {
+        int u_val=c->precedent->precedent->chiffre;
+        int d_val=c->precedent->chiffre;
+        snprintf(tampon, sizeof(tampon), "%s ambin'ny %s amby %s", chiffre_unite(u_val, 1), dizaine[d_val], centaine[d]);
+      }
+
+      if (tampon[0] != '\0')
+      {
+        if (lettre[0] != '\0' && p != 1)
+        {
+          strcat(lettre, " ");
+        }
+        strcat(lettre, tampon);
       }
     }
+
     p++;
-    
-    int d=c->chiffre;
-    if (d==0) continue;
-    char *u;
-    if (d==1)
-    {
-      u="iraika";
-      strcpy(lettre,u);
-    }
-    else
-    {
-      u=unite[d];
-      strcpy(lettre,u);
-    }
     c=c->suivant;
   }
-  printf("En lettres: %s\n", lettre);
+  printf("En lettres : %s\n", lettre);
 }
     
 int main()
