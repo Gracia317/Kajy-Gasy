@@ -282,10 +282,6 @@ int main()
     printf("Nombre : %d\n", nombre);
     printf("Double : %d\n", nombre * 2);
   }
-  l=inverse(&l);
-  printf("Le résulat : ");
-  afficher(&l);
-  l=inverse(&l);
   parsing(&l);
   return 0;
 }
