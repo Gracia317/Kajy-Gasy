@@ -280,7 +280,6 @@ int main()
   if (entrerNombre(&l) == 1 && listeVersNombre(&l, &nombre))
   {
     printf("Nombre : %d\n", nombre);
-    printf("Double : %d\n", nombre * 2);
   }
   parsing(&l);
   return 0;
