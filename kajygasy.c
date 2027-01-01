@@ -19,6 +19,16 @@ struct liste
   int taille;
 };
 
+void initialisation (liste *l);
+void liberer(liste *l);
+void insererEnFin(liste *l, int n);
+int entrerNombre (liste *l );
+liste inverse (liste *l);
+void afficher(liste *l);
+static const char *chiffre_unite(int d, int est_seul_ou_fin);
+void parsing(liste *l);
+int listeVersNombre(const liste *l, int *res);
+
 static const char *unite[] = {"","iray","roa","telo","efatra","dimy","enina","fito","valo","sivy"};
 static const char *dizaine[] = {"","folo","roapolo","telopolo","efapolo","dimampolo","enimpolo","fitopolo","valopolo","sivifolo"};
 static const char *centaine[] = {"","zato","roanjato","telonjato","efajato","dimanjato","eninjato","fitonjato","valonjato","sivinjato"};
@@ -31,7 +41,8 @@ void initialisation (liste *l)
   l->taille=0;
 }
 
-void liberer(liste *l) {
+void liberer(liste *l) 
+{
   elt *e = l->tete;
   while (e) { elt *s = e->suivant; free(e); e = s; }
   initialisation(l);
@@ -60,7 +71,7 @@ int entrerNombre (liste *l )
   /*while tsy mikitika espace (na entrée ilay utilisateur)
   dia miandry ny prochaine saisie
   ka izay chiffre ampidiriny eo dia lasa ao amin'ilay liste*/
-  char nb[50];
+  char nb[20];
   printf("Mampidira : ");
   if (!fgets(nb, sizeof(nb), stdin)) return 0;
   nb[strcspn(nb, "\n")] = '\0';
@@ -127,65 +138,154 @@ static const char *chiffre_unite(int d, int est_seul_ou_fin)
 void parsing(liste *l)
 {
   char lettre[500] = "";
-  elt *c = l->tete; // Supposons ici la liste inversée : index 0 = unités, 1 = dizaines...
+  elt *c = l->tete; // Après inverse() : p=0 -> unités, p=1 -> dizaines, p=2 -> centaines
   int p = 0;
-
+  
   while (c != NULL)
   {
-    int d = c->chiffre;
+    int d=c->chiffre;
 
-    if (d != 0)
+    if (d!=0)
     {
-      char tampon[128] = "";
-
-      if (p==0)
+      if (p==0) //UNITE
       {
-        snprintf(tampon, sizeof(tampon), "%s", chiffre_unite(d, 1));
+        snprintf(lettre, sizeof(lettre), "%s", chiffre_unite(d, 1));
       }
-      else if (p==1)
+      //====================================
+      else if (p==1) //DIZAINE
       {
-        int u_val=c->precedent ? c->precedent->chiffre : 0;
-        if (u_val == 0)
+        int u_val;
+        if (c->precedent != NULL) 
         {
-          snprintf(tampon, sizeof(tampon), "%s", dizaine[d]);
+          u_val=c->precedent->chiffre;
         }
         else
         {
-          snprintf(tampon, sizeof(tampon), "%s ambin'ny %s", chiffre_unite(u_val, 1), dizaine[d]);
-          lettre[0] = '\0';
+          u_val=0;
         }
-      }
-      else if (p==2)
-      {
-        int u_val=c->precedent->precedent->chiffre;
-        int d_val=c->precedent->chiffre;
-        snprintf(tampon, sizeof(tampon), "%s ambin'ny %s amby %s", chiffre_unite(u_val, 1), dizaine[d_val], centaine[d]);
-      }
-
-      if (tampon[0] != '\0')
-      {
-        if (lettre[0] != '\0' && p != 1)
+        
+        if (u_val == 0)
         {
-          strcat(lettre, " ");
+          if (lettre[0] != '\0')
+          {
+            strncat(lettre, " ", sizeof(lettre) - strlen(lettre) - 1);
+          }
+          strncat(lettre, dizaine[d], sizeof(lettre) - strlen(lettre) - 1);
         }
-        strcat(lettre, tampon);
+        else
+        {
+          if (d==1)
+          {
+            snprintf(lettre, sizeof(lettre), "%s ambin'ny %s", chiffre_unite(u_val, 1), dizaine[d]);
+          }
+          else
+          {
+            snprintf(lettre, sizeof(lettre), "%s amby %s", chiffre_unite(u_val, 1), dizaine[d]);
+          }
+        }
       }
-    }
+      //==================================
+      else if (p==2) //CENTAINE
+      {
+        if (lettre[0] != '\0' && d!=1)
+        {
+          strncat(lettre, " sy ", sizeof(lettre) - strlen(lettre) - 1);
+        }
+        else if (lettre[0] != '\0' && d==1)
+        {
+          strncat(lettre, " amby ", sizeof(lettre) - strlen(lettre) - 1);
+        }
+        strncat(lettre, centaine[d], sizeof(lettre) - strlen(lettre) - 1);
+      }
+      //=================================
+      else if (p==3) //MILLIEME
+      {
+        char niv[20]="";
+        const char *nom_niv=niveau[p-2];
+        if (d > 1)
+        {
+          snprintf(niv, sizeof(niv), "%s %s", unite[d], nom_niv);
+        }
+        else if (d == 1)
+        {
+          snprintf(niv, sizeof(niv), "%s", nom_niv);
+        }
 
+        if (niv[0] != '\0')
+        {
+          if (lettre[0] != '\0')
+          {
+            strncat(lettre, " sy ", sizeof(lettre) - strlen(lettre) - 1);
+          }
+          strncat(lettre, niv, sizeof(lettre) - strlen(lettre) - 1);
+        }
+      }
+      //===============================
+      else if (p>=4 && p<=6) //alina na hetsy sy tapitrisa
+      {
+        char niv[20]="";
+        const char *nom_niv=niveau[p-2];
+        
+        if (d==1)
+        {
+          snprintf(niv, sizeof(niv), "%s %s", "iray", nom_niv);
+        }
+        else if (d>1)
+        {
+          snprintf(niv, sizeof(niv), "%s %s", unite[d], nom_niv);
+        }
+        
+        if (niv[0] != '\0')
+        {
+          if (lettre[0] != '\0')
+          {
+            strncat(lettre, " sy ", sizeof(lettre) - strlen(lettre) - 1);
+          }
+          strncat(lettre, niv, sizeof(lettre) - strlen(lettre) - 1);
+        }
+      }
+      //==============================
+      
+    }
     p++;
-    c=c->suivant;
+    c = c->suivant;
   }
+
   printf("En lettres : %s\n", lettre);
+}
+
+int listeVersNombre(const liste *l, int *res)
+{
+  if (l->taille == 0 || l->taille > 18) return 0;
+
+  int n = 0;
+  const elt *c=l->queue;
+  
+  while (c!=NULL)
+  {
+    n = n * 10 + c->chiffre;
+    c=c->precedent;
+  }
+  *res = n;
+  return 1;
 }
     
 int main()
 {
   liste l;
+  int nombre;
+
   initialisation(&l);
-  entrerNombre(&l);
-  parsing(&l);
+  
+  if (entrerNombre(&l) == 1 && listeVersNombre(&l, &nombre))
+  {
+    printf("Nombre : %d\n", nombre);
+    printf("Double : %d\n", nombre * 2);
+  }
   l=inverse(&l);
   printf("Le résulat : ");
   afficher(&l);
+  l=inverse(&l);
+  parsing(&l);
   return 0;
 }
